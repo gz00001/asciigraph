@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Asciigraph: turn a photo into ASCII art</title>
+  <meta name="description" content="Turn any photo into ASCII art in your browser, then copy it as text or save it as a PNG. Nothing is uploaded.">
+  <meta name="theme-color" content="#0f0c0a">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Asciigraph">
+  <meta property="og:description" content="Turn any photo into ASCII art, right in your browser.">
+  <meta property="og:image" content="/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400&family=JetBrains+Mono:wght@400&family=Sofia+Sans+Extra+Condensed:wght@200;400&display=swap">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#controls">Skip to the controls</a>
+
+  <header class="bar">
+    <h1 class="wordmark"><a href="/" aria-label="Asciigraph, start over">Asciigraph</a></h1>
+    <p class="bar-note">Runs in your browser. Your photo is never uploaded.</p>
+    <button type="button" class="btn btn--quiet bar-action" data-action="choose">New photo</button>
+  </header>
+
+  <main class="bench" id="bench">
+    <section class="stage" id="stage" aria-labelledby="stage-title" data-state="empty">
+
+      <div class="state state--empty" id="state-empty">
+        <h2 class="empty-head" id="stage-title">Photographs, printed in type</h2>
+        <p class="empty-lead">Drop a photo here and it is redrawn in characters you can copy, paste or print.</p>
+        <div class="empty-actions">
+          <button type="button" class="btn btn--primary" data-action="choose">Choose a photo</button>
+          <button type="button" class="btn" data-action="sample">Use a test image</button>
+        </div>
+        <p class="empty-hint">Or paste one with <kbd>Ctrl</kbd>&nbsp;<kbd>V</kbd>. JPEG, PNG, WebP and GIF all work.</p>
+      </div>
+
+      <div class="state state--loading" id="state-loading" role="status" aria-live="polite">
+        <span class="spinner keep-motion" aria-hidden="true"></span>
+        <span>Developing…</span>
+      </div>
+
+      <div class="state state--error" id="state-error" role="alert">
+        <h2 class="error-head">That file would not develop</h2>
+        <p id="error-text">It could not be read as an image. Try a JPEG, PNG, WebP or GIF.</p>
+        <button type="button" class="btn" data-action="choose">Choose another photo</button>
+      </div>
+
+      <figure class="print-wrap" id="print-wrap">
+        <div class="print" id="print-frame">
+          <pre class="print-text" id="print" role="img" aria-label="ASCII art rendering of the photo"></pre>
+        </div>
+        <figcaption class="sheet">
+          <dl class="sheet-list">
+            <div><dt>Columns</dt><dd class="num" id="s-cols">0</dd></div>
+            <div><dt>Rows</dt><dd class="num" id="s-rows">0</dd></div>
+            <div><dt>Characters</dt><dd class="num" id="s-chars">0</dd></div>
+            <div><dt>Source</dt><dd class="num" id="s-src">0 × 0</dd></div>
+          </dl>
+        </figcaption>
+      </figure>
+
+      <div class="drop-veil" id="drop-veil" aria-hidden="true"><span>Drop to develop</span></div>
+    </section>
+
+    <aside class="controls" id="controls" aria-label="Rendering controls">
+      <form class="panel" id="settings" autocomplete="off" novalidate>
+        <input class="visually-hidden" type="file" id="file" name="file" accept="image/*" tabindex="-1" aria-hidden="true">
+
+        <div class="group">
+          <div class="group-row">
+            <label class="label" for="cols">Width</label>
+            <output class="value num" for="cols" id="cols-out">120 columns</output>
+          </div>
+          <input class="range" type="range" id="cols" name="cols" min="32" max="260" step="2" value="120">
+        </div>
+
+        <fieldset class="group">
+          <legend class="label">Characters</legend>
+          <div class="seg">
+            <input type="radio" name="ramp" id="r-standard" value="standard" checked><label for="r-standard">Standard</label>
+            <input type="radio" name="ramp" id="r-detailed" value="detailed"><label for="r-detailed">Detailed</label>
+            <input type="radio" name="ramp" id="r-blocks" value="blocks"><label for="r-blocks">Blocks</label>
+            <input type="radio" name="ramp" id="r-custom" value="custom"><label for="r-custom">Custom</label>
+          </div>
+          <div class="custom" id="custom-wrap" hidden>
+            <label class="label label--small" for="custom">Your characters, lightest first</label>
+            <input class="field" type="text" id="custom" name="custom" value=" .oO@" spellcheck="false" maxlength="96">
+          </div>
+          <p class="ramp-preview num" id="ramp-preview" aria-hidden="true"></p>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend class="label">Output</legend>
+          <div class="seg">
+            <input type="radio" name="mode" id="m-ink" value="ink" checked><label for="m-ink">Ink</label>
+            <input type="radio" name="mode" id="m-colour" value="colour"><label for="m-colour">Colour</label>
+            <input type="radio" name="mode" id="m-paper" value="paper"><label for="m-paper">Paper</label>
+          </div>
+        </fieldset>
+
+        <div class="group">
+          <div class="group-row">
+            <label class="label" for="brightness">Brightness</label>
+            <output class="value num" for="brightness" id="brightness-out">0</output>
+          </div>
+          <input class="range" type="range" id="brightness" name="brightness" min="-100" max="100" step="1" value="0">
+          <div class="group-row">
+            <label class="label" for="contrast">Contrast</label>
+            <output class="value num" for="contrast" id="contrast-out">0</output>
+          </div>
+          <input class="range" type="range" id="contrast" name="contrast" min="-100" max="100" step="1" value="0">
+        </div>
+
+        <div class="group group--checks">
+          <label class="check"><input type="checkbox" name="levels" id="levels" checked><span>Auto levels</span></label>
+          <label class="check"><input type="checkbox" name="dither" id="dither"><span>Dither</span></label>
+          <label class="check"><input type="checkbox" name="invert" id="invert"><span>Invert</span></label>
+        </div>
+
+        <div class="group group--export">
+          <button type="button" class="btn btn--wide" data-action="copy" disabled>Copy text</button>
+          <div class="export-pair">
+            <button type="button" class="btn" data-action="txt" disabled>Save .txt</button>
+            <button type="button" class="btn" data-action="png" disabled>Save .png</button>
+          </div>
+          <p class="toast" id="toast" role="status" aria-live="polite"></p>
+        </div>
+
+        <button type="reset" class="reset" id="reset">Reset settings</button>
+      </form>
+    </aside>
+  </main>
+</body>
+</html>
