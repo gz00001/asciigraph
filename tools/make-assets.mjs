@@ -47,7 +47,26 @@ function iconSVG({ size = 64, grid = 8, pad = 6, maskable = false } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}"><rect width="${size}" height="${size}" fill="${PRINT}"/>${rects}</svg>`;
 }
 
-writeFileSync(join(pub, 'favicon.svg'), iconSVG());
+// The tab icon: the same lit sphere on a 5x5 grid of whole-pixel blocks, so it stays sharp at 16 and 32px.
+function faviconSVG() {
+  const grid = 5, cell = 6, off = 1;
+  const tones = [[0.9, AMBER, 4], [0.55, INK, 4], [0.3, '#bdb5aa', 4], [0.05, '#bdb5aa', 2], [-0.5, '#6f665d', 2]];
+  let rects = '';
+  for (let gy = 0; gy < grid; gy++) {
+    for (let gx = 0; gx < grid; gx++) {
+      const v = shade(((gx + 0.5) / grid * 2 - 1) * 0.98, ((gy + 0.5) / grid * 2 - 1) * 0.98);
+      if (v < 0) continue;
+      const [, fill, s] = tones.find(([min]) => v >= min);
+      const x = off + gx * cell + (cell - s) / 2;
+      const y = off + gy * cell + (cell - s) / 2;
+      rects += `<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="${fill}"/>`;
+    }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect width="32" height="32" fill="${PRINT}"/>${rects}</svg>\n`;
+}
+
+writeFileSync(join(pub, 'favicon.svg'), faviconSVG());
+if (process.argv.includes('--favicon-only')) process.exit(0);
 
 function asciiSphere(cols, rows) {
   const ramp = ' .:-=+*#%@';
