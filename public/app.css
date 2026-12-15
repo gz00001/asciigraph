@@ -92,7 +92,6 @@ body.is-dragging .drop-veil { opacity: 1; }
 
 /* ── panel ─────────────────────────────────── */
 .controls { position: relative; isolation: isolate; background: var(--color-paper-2); border-left: var(--rule-hair) solid var(--color-rule); min-width: 0; }
-.controls::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: var(--grain); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 9 -4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 200px 200px; }
 .panel { position: sticky; top: var(--bar-h); display: grid; align-content: start; max-height: calc(100dvh - var(--bar-h)); overflow-y: auto; padding: var(--space-md) var(--space-lg) var(--space-lg); }
 
 .group { display: grid; gap: var(--space-xs); margin: 0; padding: var(--space-md) 0; border: 0; border-top: var(--rule-hair) solid var(--color-rule); min-width: 0; }
