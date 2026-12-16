@@ -26,29 +26,8 @@ function shade(nx, ny) {
   return Math.max(0, (nx * l[0] + ny * l[1] + nz * l[2]) / len);
 }
 
-function iconSVG({ size = 64, grid = 8, pad = 6, maskable = false } = {}) {
-  const inner = maskable ? size * 0.62 : size - pad * 2;
-  const off = (size - inner) / 2;
-  const cell = inner / grid;
-  let rects = '';
-  for (let gy = 0; gy < grid; gy++) {
-    for (let gx = 0; gx < grid; gx++) {
-      const nx = ((gx + 0.5) / grid) * 2 - 1;
-      const ny = ((gy + 0.5) / grid) * 2 - 1;
-      const v = shade(nx * 1.04, ny * 1.04);
-      if (v < 0.06) continue;
-      const s = cell * (0.22 + 0.74 * v);
-      const x = off + gx * cell + (cell - s) / 2;
-      const y = off + gy * cell + (cell - s) / 2;
-      const fill = v > 0.93 ? AMBER : INK;
-      rects += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" fill="${fill}"/>`;
-    }
-  }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}"><rect width="${size}" height="${size}" fill="${PRINT}"/>${rects}</svg>`;
-}
-
-// The tab icon: the same lit sphere on a 5x5 grid of whole-pixel blocks, so it stays sharp at 16 and 32px.
-function faviconSVG() {
+// The mark: a lit sphere on a 5x5 grid of whole-pixel blocks, drawn in a 32-unit box so it stays sharp at 16 and 32px.
+function blocks() {
   const grid = 5, cell = 6, off = 1;
   const tones = [[0.9, AMBER, 4], [0.55, INK, 4], [0.3, '#bdb5aa', 4], [0.05, '#bdb5aa', 2], [-0.5, '#6f665d', 2]];
   let rects = '';
@@ -62,7 +41,18 @@ function faviconSVG() {
       rects += `<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="${fill}"/>`;
     }
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect width="32" height="32" fill="${PRINT}"/>${rects}</svg>\n`;
+  return rects;
+}
+
+function faviconSVG() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect width="32" height="32" fill="${PRINT}"/>${blocks()}</svg>\n`;
+}
+
+// Home screen and install icons: the same mark, scaled to leave room for the platform's mask.
+// scale is the share of the icon the 30-unit block area fills (maskable icons keep to the 80% safe circle).
+function iconSVG({ size, scale = 0.78 }) {
+  const k = (scale * 32) / 30;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="${size}" height="${size}"><rect width="32" height="32" fill="${PRINT}"/><g transform="translate(16 16) scale(${k.toFixed(4)}) translate(-16 -16)">${blocks()}</g></svg>`;
 }
 
 writeFileSync(join(pub, 'favicon.svg'), faviconSVG());
@@ -105,10 +95,10 @@ function shoot(html, w, h, out) {
   console.log('wrote', out);
 }
 
-const iconPage = (svg, n) => `<!doctype html><html><body style="margin:0">${svg.replace(/width="\d+" height="\d+"/, `width="${n}" height="${n}"`)}</body></html>`;
-shoot(iconPage(iconSVG(), 192), 192, 192, join(pub, 'icons', 'icon-192.png'));
-shoot(iconPage(iconSVG(), 512), 512, 512, join(pub, 'icons', 'icon-512.png'));
-shoot(iconPage(iconSVG({ maskable: true }), 512), 512, 512, join(pub, 'icons', 'maskable-512.png'));
-shoot(iconPage(iconSVG(), 180), 180, 180, join(pub, 'icons', 'apple-touch-icon.png'));
+const iconPage = (svg) => `<!doctype html><html><body style="margin:0">${svg}</body></html>`;
+shoot(iconPage(iconSVG({ size: 192 })), 192, 192, join(pub, 'icons', 'icon-192.png'));
+shoot(iconPage(iconSVG({ size: 512 })), 512, 512, join(pub, 'icons', 'icon-512.png'));
+shoot(iconPage(iconSVG({ size: 512, scale: 0.56 })), 512, 512, join(pub, 'icons', 'maskable-512.png'));
+shoot(iconPage(iconSVG({ size: 180 })), 180, 180, join(pub, 'icons', 'apple-touch-icon.png'));
 shoot(og, 1200, 630, join(pub, 'og.png'));
 rmSync(tmp, { recursive: true, force: true });

@@ -1,5 +1,5 @@
 /* Asciigraph service worker: offline app shell and the share target. */
-const VERSION = 'asciigraph-v3';
+const VERSION = 'asciigraph-v4';
 const SHARE_CACHE = 'asciigraph-share';
 const SHELL = ['/', '/app.css', '/tokens.css', '/base.css', '/app.js', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
 
