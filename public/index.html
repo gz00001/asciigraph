@@ -33,7 +33,7 @@
   <main class="bench" id="bench">
     <section class="stage" id="stage" aria-labelledby="stage-title" data-state="empty">
 
-      <div class="state state--empty" id="state-empty">
+      <div class="state state--empty">
         <h2 class="empty-head" id="stage-title">Photographs, printed in type</h2>
         <p class="empty-lead">Drop a photo here and it is redrawn in characters you can copy, paste or print.</p>
         <div class="empty-actions">
@@ -43,12 +43,12 @@
         <p class="empty-hint">Or paste one with <kbd>Ctrl</kbd>&nbsp;<kbd>V</kbd>. JPEG, PNG, WebP and GIF all work.</p>
       </div>
 
-      <div class="state state--loading" id="state-loading" role="status" aria-live="polite">
+      <div class="state state--loading" role="status" aria-live="polite">
         <span class="spinner keep-motion" aria-hidden="true"></span>
         <span>Developing…</span>
       </div>
 
-      <div class="state state--error" id="state-error" role="alert">
+      <div class="state state--error" role="alert">
         <h2 class="error-head">That file would not develop</h2>
         <p id="error-text">It could not be read as an image. Try a JPEG, PNG, WebP or GIF.</p>
         <button type="button" class="btn" data-action="choose">Choose another photo</button>
