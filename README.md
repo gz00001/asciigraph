@@ -11,7 +11,7 @@ Turn any photo into ASCII art, right in the browser. Nothing is uploaded: decodi
 - **Four character sets:** Standard (10 tones), Detailed (70 tones), Blocks (`░▒▓█`) or your own characters.
 - **Three outputs:** Ink (light on black), Colour (each glyph takes the colour of its pixels) and Paper (dark on light, ready to print).
 - **Tone controls:** brightness, contrast, auto levels (1st to 99th percentile stretch), Floyd–Steinberg dithering and invert.
-- **Export:** copy as text, save as `.txt`, or save a high-resolution `.png`.
+- **Export:** copy as text, save as `.txt`, save as a self-contained `.html` page (keeps the colours), or save a high-resolution `.png`.
 - **Shareable settings:** every setting lives in the URL hash, so a link reproduces a look.
 - **Installable app (PWA):** works offline once loaded, and on Android the installed app appears in the share sheet for photos.
 

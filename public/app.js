@@ -114,7 +114,7 @@ const signed = (n) => (n > 0 ? `+${n}` : String(n));
 function setState(state) {
   stage.dataset.state = state;
   const ready = state === 'full';
-  for (const b of document.querySelectorAll('[data-action="copy"], [data-action="txt"], [data-action="png"]')) b.disabled = !ready;
+  for (const b of document.querySelectorAll('[data-action="copy"], [data-action="txt"], [data-action="html"], [data-action="png"]')) b.disabled = !ready;
 }
 
 function showError(message) {
@@ -465,6 +465,33 @@ function saveText() {
   toast('Saved as a text file.');
 }
 
+// A self-contained page, so colour art keeps its colours outside the app.
+function saveHTML() {
+  const s = readSettings();
+  const css = getComputedStyle(document.documentElement);
+  const token = (name) => css.getPropertyValue(name).trim();
+  const paper = s.mode === 'paper';
+  const ground = token(paper ? '--color-fibre' : '--color-print');
+  const ink = token(paper ? '--color-fibre-ink' : '--color-ink');
+  const art = result.colors ? colourHTML(result) : result.lines.map((line) => Array.from(line, escapeChar).join('')).join('\n');
+  const title = baseName();
+  const page = `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<style>
+body { margin: 0; padding: 2rem; background: ${ground}; color: ${ink}; }
+pre { width: max-content; margin: 0 auto; font: 400 min(16px, calc((100vw - 4rem) / ${(result.cols * charRatio).toFixed(2)}))/1 "JetBrains Mono", ui-monospace, Consolas, monospace; font-variant-ligatures: none; }
+</style>
+<pre role="img" aria-label="ASCII art, ${result.cols} by ${result.rows} characters">
+${art}</pre>
+</html>
+`;
+  download(new Blob([page], { type: 'text/html;charset=utf-8' }), `${title}.html`);
+  toast('Saved as a web page.');
+}
+
 async function savePNG(button) {
   button.setAttribute('aria-busy', 'true');
   try {
@@ -547,6 +574,7 @@ document.addEventListener('click', (e) => {
   } else if (!result) return;
   else if (action === 'copy') copyText();
   else if (action === 'txt') saveText();
+  else if (action === 'html') saveHTML();
   else if (action === 'png') savePNG(button);
 });
 
