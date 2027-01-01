@@ -114,7 +114,7 @@ const signed = (n) => (n > 0 ? `+${n}` : String(n));
 function setState(state) {
   stage.dataset.state = state;
   const ready = state === 'full';
-  for (const b of document.querySelectorAll('[data-action="copy"], [data-action="txt"], [data-action="html"], [data-action="png"]')) b.disabled = !ready;
+  for (const b of document.querySelectorAll('[data-action="copy"], [data-action="image"], [data-action="txt"], [data-action="html"], [data-action="png"]')) b.disabled = !ready;
 }
 
 function showError(message) {
@@ -492,50 +492,78 @@ ${art}</pre>
   toast('Saved as a web page.');
 }
 
+async function renderPNG() {
+  await document.fonts.load('16px "JetBrains Mono"');
+  const s = readSettings();
+  const css = getComputedStyle(document.documentElement);
+  const token = (name) => css.getPropertyValue(name).trim();
+  const fs = 16, cw = fs * charRatio, pad = 40;
+  const W = Math.ceil(result.cols * cw + pad * 2);
+  const H = Math.ceil(result.rows * fs + pad * 2);
+  const scale = clamp(Math.floor(12000 / Math.max(W, H)), 1, 2);
+  const canvas = document.createElement('canvas');
+  canvas.width = W * scale; canvas.height = H * scale;
+  const g = canvas.getContext('2d');
+  g.scale(scale, scale);
+  g.fillStyle = s.mode === 'paper' ? token('--color-fibre') : token('--color-print');
+  g.fillRect(0, 0, W, H);
+  g.font = `400 ${fs}px "JetBrains Mono", ui-monospace, monospace`;
+  g.textBaseline = 'middle';
+  if (result.colors) {
+    for (let y = 0; y < result.rows; y++) {
+      const chars = Array.from(result.lines[y]);
+      for (let x = 0; x < result.cols; x++) {
+        if (chars[x] === ' ') continue;
+        const i = (y * result.cols + x) * 3;
+        g.fillStyle = `rgb(${result.colors[i]} ${result.colors[i + 1]} ${result.colors[i + 2]})`;
+        g.fillText(chars[x], pad + x * cw, pad + y * fs + fs / 2);
+      }
+    }
+  } else {
+    g.fillStyle = s.mode === 'paper' ? token('--color-fibre-ink') : token('--color-ink');
+    for (let y = 0; y < result.rows; y++) {
+      const chars = Array.from(result.lines[y]);
+      for (let x = 0; x < result.cols; x++) {
+        if (chars[x] !== ' ') g.fillText(chars[x], pad + x * cw, pad + y * fs + fs / 2);
+      }
+    }
+  }
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('encode');
+  return { blob, width: canvas.width, height: canvas.height };
+}
+
+const PNG_FAILED = 'The PNG could not be made at this size. Try fewer columns.';
+
 async function savePNG(button) {
   button.setAttribute('aria-busy', 'true');
   try {
-    await document.fonts.load('16px "JetBrains Mono"');
-    const s = readSettings();
-    const css = getComputedStyle(document.documentElement);
-    const token = (name) => css.getPropertyValue(name).trim();
-    const fs = 16, cw = fs * charRatio, pad = 40;
-    const W = Math.ceil(result.cols * cw + pad * 2);
-    const H = Math.ceil(result.rows * fs + pad * 2);
-    const scale = clamp(Math.floor(12000 / Math.max(W, H)), 1, 2);
-    const canvas = document.createElement('canvas');
-    canvas.width = W * scale; canvas.height = H * scale;
-    const g = canvas.getContext('2d');
-    g.scale(scale, scale);
-    g.fillStyle = s.mode === 'paper' ? token('--color-fibre') : token('--color-print');
-    g.fillRect(0, 0, W, H);
-    g.font = `400 ${fs}px "JetBrains Mono", ui-monospace, monospace`;
-    g.textBaseline = 'middle';
-    if (result.colors) {
-      for (let y = 0; y < result.rows; y++) {
-        const chars = Array.from(result.lines[y]);
-        for (let x = 0; x < result.cols; x++) {
-          if (chars[x] === ' ') continue;
-          const i = (y * result.cols + x) * 3;
-          g.fillStyle = `rgb(${result.colors[i]} ${result.colors[i + 1]} ${result.colors[i + 2]})`;
-          g.fillText(chars[x], pad + x * cw, pad + y * fs + fs / 2);
-        }
-      }
-    } else {
-      g.fillStyle = s.mode === 'paper' ? token('--color-fibre-ink') : token('--color-ink');
-      for (let y = 0; y < result.rows; y++) {
-        const chars = Array.from(result.lines[y]);
-        for (let x = 0; x < result.cols; x++) {
-          if (chars[x] !== ' ') g.fillText(chars[x], pad + x * cw, pad + y * fs + fs / 2);
-        }
-      }
-    }
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error('encode');
-    download(blob, `${baseName()}.png`);
-    toast(`Saved a ${W * scale} × ${H * scale} PNG.`);
+    const png = await renderPNG();
+    download(png.blob, `${baseName()}.png`);
+    toast(`Saved a ${png.width} × ${png.height} PNG.`);
   } catch {
-    toast('The PNG could not be made at this size. Try fewer columns.', true);
+    toast(PNG_FAILED, true);
+  } finally {
+    button.removeAttribute('aria-busy');
+  }
+}
+
+// Text art loses its alignment and colours in most chat apps; a picture keeps both.
+async function copyImage(button) {
+  button.setAttribute('aria-busy', 'true');
+  const rendering = renderPNG();
+  const name = `${baseName()}.png`;
+  try {
+    // Safari only allows the write if it starts during the click, so hand it the blob as a promise.
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': rendering.then((png) => png.blob) })]);
+    toast('Copied as an image.');
+  } catch {
+    try {
+      download((await rendering).blob, name);
+      toast('Your browser would not copy the image, so it was saved as a PNG instead.', true);
+    } catch {
+      toast(PNG_FAILED, true);
+    }
   } finally {
     button.removeAttribute('aria-busy');
   }
@@ -575,6 +603,7 @@ document.addEventListener('click', (e) => {
   else if (action === 'copy') copyText();
   else if (action === 'txt') saveText();
   else if (action === 'html') saveHTML();
+  else if (action === 'image') copyImage(button);
   else if (action === 'png') savePNG(button);
 });
 
